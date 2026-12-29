@@ -14,7 +14,7 @@ your UniFi gear.
 > or code ([`NOTICE`](NOTICE)).
 
 [Does it work with my switch?](#does-it-work-with-my-switch) · [Before you run it](#before-you-run-it) ·
-[Quick start](#quick-start) · [Unraid](docs/unraid.md) · [Features](#features) · [Help wanted](#help-wanted)
+[Quick start](#quick-start) · [Unraid](docs/unraid.md) · [Home Assistant](docs/homeassistant.md) · [Features](#features) · [Help wanted](#help-wanted)
 
 ## Does it work with my switch?
 
@@ -75,6 +75,8 @@ There are two versions. The **container** runs on any Docker host and manages a 
 agent** runs on an OpenWrt switch itself.
 
 **On Unraid**, install the container from Community Applications: follow [the Unraid guide](docs/unraid.md), as it needs a settings file first.
+
+**On Home Assistant OS**, there is an app for one HP ProCurve 2824 or 2848: follow [its guide](docs/homeassistant.md).
 
 ### Container: every switch except OpenWrt
 

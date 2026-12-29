@@ -1,0 +1,33 @@
+name: Dragoman for ProCurve
+version: "0.1.0"
+slug: dragoman_procurve
+description: Shows one HP ProCurve 2824 or 2848 as a switch in your UniFi controller
+stage: experimental
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+options:
+  controller_address: null
+  switch_address: null
+  read_community: null
+  uplink_port: null
+  switch_name: ProCurve-2824
+  allow_changes: false
+  max_changed_ports: 8
+  extra_settings: []
+schema:
+  controller_address: str
+  switch_address: str
+  read_community: password
+  uplink_port: int(1,48)
+  switch_name: match(^[A-Za-z0-9][A-Za-z0-9-]{0,62}$)
+  allow_changes: bool
+  max_changed_ports: int(1,52)
+  write_community: password?
+  protected_ports: match(^[0-9]{1,2}(-[0-9]{1,2})?(,[0-9]{1,2}(-[0-9]{1,2})?)*$)?
+  management_vlan: match(^(untagged|[0-9]{1,4})$)?
+  device_mac: match(^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$)?
+  extra_settings:
+    - match(^[A-Z][A-Z0-9_]*=.*$)

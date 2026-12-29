@@ -40,7 +40,7 @@ computer in it as well.
   restart the switch. The 2800 series takes up to 256.
 - **Port names have no blanks** on a ProCurve. "Back office" becomes `Back_office` on the switch.
 
-- **A new network reaches the trunk ports.** UniFi keeps a list of the networks a port leaves out, and a new one is not on it. Put the
+- **Expect a new network on the trunk ports.** UniFi keeps a list of the networks a port leaves out, and a new one is not on it. Put the
   ports that must not change in `PROCURVE_PROTECT`: a config that adds the network there is refused until you exclude it in UniFi.
 - **The switch's VLANs must be networks in UniFi** before its ports can be copied there. For a VLAN that something else routes, make a
   network without a gateway or DHCP server.

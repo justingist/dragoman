@@ -1,0 +1,37 @@
+configuration:
+  controller_address:
+    name: Controller address
+    description: IP address of your UniFi console or Network application, such as 192.168.1.1. No http:// and no port.
+  switch_address:
+    name: Switch address
+    description: IP address of the ProCurve.
+  read_community:
+    name: Read community
+    description: The switch's read-only SNMP community. Make one of your own, not public.
+  uplink_port:
+    name: Uplink port
+    description: The switch's port that leads to your router. It is never cut off.
+  switch_name:
+    name: Switch name
+    description: The name UniFi first shows. Letters, digits and hyphens.
+  allow_changes:
+    name: Allow changes
+    description: Off, nothing is ever sent to the switch and the log says what would change. Read the Documentation tab before you turn it on.
+  max_changed_ports:
+    name: Most ports changed at once
+    description: A UniFi change that moves or switches more ports than this is refused.
+  write_community:
+    name: Write community
+    description: The switch's SNMP community that may write. Only needed with Allow changes.
+  protected_ports:
+    name: Protected ports
+    description: Ports that must never change, such as 1-4,24.
+  management_vlan:
+    name: Management VLAN
+    description: How this app reaches the switch over the uplink, untagged or a VLAN number. Leave it empty if you are not sure.
+  device_mac:
+    name: Device MAC
+    description: Leave it empty. The app makes one and keeps it; another one is a new switch to UniFi.
+  extra_settings:
+    name: Extra settings
+    description: Other dragoman settings, one NAME=value each. They are shown in plain text here.

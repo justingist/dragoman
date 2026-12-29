@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .venv/
 switch/dragoman-switch
+/dist/
 switch/dist/
 
 # Settings, state and dumps of a real switch
