@@ -1,6 +1,6 @@
 # SNMP backend: TP-Link Omada, Netgear and others
 
-> **Read-only by default. Showing works on older Cisco Catalysts with classic IOS; on every other switch it is a starting point.** It shows a switch in the UniFi controller; it changes one only as an option, on two kinds of switch ("Why it does not write"). It has
+> **Read-only by default. Showing works on older Cisco Catalysts with classic IOS; on every other switch it is a starting point.** It shows a switch in the UniFi controller; it changes one only as an option, on three kinds of switch ("Why it does not write"). It has
 > shown two real Netgear GS348T (issue #109), a Cisco Catalyst 3560V2 (issue #139), a 2960-X (issue #146) and a TP-Link T1500G-8T (issue #195). **We have no report from another TP-Link or Netgear
 > model yet**: it is built on the standard tables their documents list. Try it and report what you see; with a read-only community it cannot harm the
 > switch.
@@ -129,7 +129,8 @@ there is nothing to update. This worked on a Catalyst 3560V2 (issue #139).
 
 ## Why it does not write
 
-Two are an exception, as an option: a Netgear GS348T (`docs/gs348t.md`) and older Cisco Catalysts (`docs/catalyst-snmp.md`).
+Three are an exception, as an option: a Netgear GS348T (`docs/gs348t.md`), older Cisco Catalysts (`docs/catalyst-snmp.md`) and the HP ProCurve
+2824 and 2848 (`docs/procurve.md`).
 
 Q-BRIDGE-MIB defines writable VLAN tables, but whether a model accepts writes, in which order, and whether it keeps
 them differs, and neither brand's documents say. There is also nothing like Junos's `commit confirmed` to undo a change

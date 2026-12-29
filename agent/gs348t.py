@@ -160,9 +160,9 @@ def restore(now, raw):
     return ops + [(f"VLAN {v}: delete again", [(f"{ROW}.{v}", integer(6))]) for v in made]
 
 
-def refusals(want, live, raw, uplink, up, protect, most, mgmt=""):
+def refusals(want, live, raw, uplink, up, protect, most, mgmt="", prefix="GS348T", reserved=RESERVED):
     """Why `want` must not be sent, in words; empty when it may be. `up` are the ports with a link, `mgmt` is
-    GS348T_MGMT_VLAN: "" when it is not known in which VLAN the switch is managed, "untagged", or the VLAN's number."""
+    <prefix>_MGMT_VLAN: "" when it is not known in which VLAN the switch is managed, "untagged", or the VLAN's number."""
     out = []
     if uplink not in want.ports:
         return ["SNMP_UPLINK does not name the uplink port"]
@@ -178,16 +178,16 @@ def refusals(want, live, raw, uplink, up, protect, most, mgmt=""):
         pass   # the uplink's untagged VLAN is kept above
     elif mgmt:
         if int(mgmt) not in have.tagged | {have.native}:
-            out.append(f"port {uplink} is the uplink and does not carry VLAN {mgmt} (GS348T_MGMT_VLAN), so the switch is not "
+            out.append(f"port {uplink} is the uplink and does not carry VLAN {mgmt} ({prefix}_MGMT_VLAN), so the switch is not "
                        "managed in it")
         elif int(mgmt) in lost:
             out.append(f"port {uplink} is the uplink and would lose VLAN {mgmt}, which the agent reaches the switch through "
-                       "(GS348T_MGMT_VLAN)")
+                       f"({prefix}_MGMT_VLAN)")
     elif lost:   # the standard MIBs do not say in which VLAN the switch is managed
         out.append(f"port {uplink} is the uplink and would lose the tagged VLANs {sorted(lost)}, one of which may be the one the "
-                   "agent reaches the switch through. Say which one is with GS348T_MGMT_VLAN, or take them off that port on "
+                   f"agent reaches the switch through. Say which one is with {prefix}_MGMT_VLAN, or take them off that port on "
                    "the switch yourself")
-    out += portcfg.protected(want, live, protect, "GS348T_PROTECT")
+    out += portcfg.protected(want, live, protect, f"{prefix}_PROTECT")
     bare = [n for n, p in want.ports.items() if p.native is None]
     if bare:
         out.append(f"ports {bare}: a port without an untagged VLAN is not supported")
@@ -197,13 +197,13 @@ def refusals(want, live, raw, uplink, up, protect, most, mgmt=""):
     if odd:
         out.append(f"ports {odd} have a VLAN setup UniFi cannot express: change them on the switch first")
     used = {v for p in want.ports.values() for v in p.tagged | {p.native}} | set(want.vlans)
-    if used & set(RESERVED):
-        out.append(f"VLAN {RESERVED[0]} is reserved by the switch")
+    if used & set(reserved):
+        out.append(f"VLAN {min(used & set(reserved))} is reserved by the switch")
     cut = [n for n, p in want.ports.items() if n in live.ports and
            (p.native != live.ports[n].native or p.enabled != live.ports[n].enabled)]
     if len(cut) > most:
         out.append(f"{len(cut)} ports would change their untagged VLAN or go on or off at once; the limit is {most} "
-                   "(GS348T_MAX_PORTS)")
+                   f"({prefix}_MAX_PORTS)")
     return out
 
 
@@ -234,40 +234,58 @@ class Writer:
 
 
 class GS348TBackend(SnmpBackend):
+    """Also the base for other switches that change over SNMP (procurve.py): `prefix` names the settings, and _settings(),
+    _identify(), _tables(), _operations(), _restore() and save() are what differs."""
+    prefix, title = "GS348T", "GS348T"
+    reserved, vlan_count = RESERVED, 64
     read_only = False
     features = frozenset({"device-ssh", "vlan-access", "vlan-tagging"})
 
     def __init__(self, state_dir, mac=None):
-        super().__init__(state_dir, mac, os.environ.get("GS348T_APPLY", "0") == "1")
-        self.protect = portcfg.port_numbers(os.environ.get("GS348T_PROTECT", ""))
-        self.most = int(os.environ.get("GS348T_MAX_PORTS", "8"))
-        self.mgmt = os.environ.get("GS348T_MGMT_VLAN", "")
+        own = self._settings()
+        super().__init__(state_dir, mac, own["APPLY"] == "1")
+        self.protect = portcfg.port_numbers(own["PROTECT"])
+        self.most = int(own["MAX_PORTS"])
+        self.mgmt = own["MGMT_VLAN"]
         if self.mgmt not in ("", "untagged") and not 1 <= int(self.mgmt) <= 4094:
-            raise ValueError("GS348T_MGMT_VLAN must be untagged or a VLAN number, 1-4094")
-        self.limits["max_vlan_count"] = 64
-        community = os.environ.get("GS348T_WRITE_COMMUNITY", "")
+            raise ValueError(f"{self.prefix}_MGMT_VLAN must be untagged or a VLAN number, 1-4094")
+        self.limits["max_vlan_count"] = self.vlan_count
+        community = own["WRITE_COMMUNITY"]
         if self.apply_enabled and (not community or community == "CHANGE_ME"):
-            raise ValueError("GS348T_APPLY=1 needs GS348T_WRITE_COMMUNITY")
+            raise ValueError(f"{self.prefix}_APPLY=1 needs {self.prefix}_WRITE_COMMUNITY")
         if not self.uplink:
-            raise ValueError("GS348T_CONTROL=1 needs SNMP_UPLINK, the port toward the gateway")
+            raise ValueError(f"{self.prefix}_CONTROL=1 needs SNMP_UPLINK, the port toward the gateway")
         self.writer = Writer(self.host, self.client.address[1], community) if self.apply_enabled else None
         self._raw, self._save_t, self._stranger = None, 0, "the switch has not said what it is"
         self._want = self._live = None   # the config last asked for, and the switch's own as last read
-        self.saved = os.path.join(state_dir, "gs348t-saved")   # there while all we changed is saved on the switch
-        log.info("GS348T control: VLANs, port on/off and names; %s", "APPLY ON: changes are sent to the switch"
+        self.saved = os.path.join(state_dir, f"{self.prefix.lower()}-saved")   # there while all we changed is saved on the switch
+        log.info("%s control: VLANs, port on/off and names; %s", self.title, "APPLY ON: changes are sent to the switch"
                  if self.apply_enabled else "dry run: changes are only logged")
 
+    @staticmethod
+    def _settings():
+        """By full name, so that a search for a setting finds where it is read (tests/test_settings.py)."""
+        return {"APPLY": os.environ.get("GS348T_APPLY", "0"), "WRITE_COMMUNITY": os.environ.get("GS348T_WRITE_COMMUNITY", ""),
+                "PROTECT": os.environ.get("GS348T_PROTECT", ""), "MAX_PORTS": os.environ.get("GS348T_MAX_PORTS", "8"),
+                "MGMT_VLAN": os.environ.get("GS348T_MGMT_VLAN", "")}
+
+    def _identify(self, descr, oid):
+        return stranger(descr, oid)
+
+    def _tables(self):
+        return Raw(self.client.walk, self.ports, self._bridge())
+
     def adopt_guard(self, login, url=None):
-        return self.first.refusal(login, url, "GS348T_APPLY") if self.apply_enabled else None
+        return self.first.refusal(login, url, f"{self.prefix}_APPLY") if self.apply_enabled else None
 
     @snmp.in_time
     def read_config(self):
         self._live = None
         self._stranger = "the switch has not said what it is"   # until it has, each time: another may answer at its address
         descr, oid = self.client.walk(DESCR).get("0"), self.client.walk(OBJECT).get("0")
-        self._stranger = stranger(snmp.label(descr), snmp.text_oid(oid) if oid else "")
+        self._stranger = self._identify(snmp.label(descr), snmp.text_oid(oid) if oid else "")
         live = super().read_config()
-        self._raw = Raw(self.client.walk, self.ports, self._bridge())
+        self._raw = self._tables()
         self._live = live
         return live
 
@@ -300,7 +318,8 @@ class GS348TBackend(SnmpBackend):
         if self._stranger:
             return [self._stranger]
         up = {n for n, i in enumerate(self.ports, 1) if self._ifs["oper"].get(i) == 1}
-        return refusals(want, live, self._raw, self.uplink, up, self.protect, self.most, self.mgmt)
+        return refusals(want, live, self._raw, self.uplink, up, self.protect, self.most, self.mgmt,
+                        self.prefix, self.reserved)
 
     def _operations(self, want, raw):
         return operations(want, raw)

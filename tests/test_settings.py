@@ -102,7 +102,7 @@ class Withholding(unittest.TestCase):
     CLASSES = {"routeros": "RouterOSBackend", "swos": "SwosBackend", "swos_full": "SwosFullBackend", "tplink": "TplinkBackend", "zyxel": "ZyxelBackend", "netgear_web": "NetgearWebBackend", "horaco": "HoracoBackend",
                "rtlplayground": "RtlPlaygroundBackend", "junos": "JunosBackend", "fastiron": "FastIronBackend",
                "edgeswitch": "EdgeSwitchBackend", "sg350": "SG350Backend", "snmp": "SnmpBackend", "gs348t": "GS348TBackend",
-               "catalyst": "CatalystBackend", "sg200": "SG200Backend", "linuxbridge": "LinuxBridgeBackend"}
+               "catalyst": "CatalystBackend", "procurve": "ProCurveBackend", "sg200": "SG200Backend", "linuxbridge": "LinuxBridgeBackend"}
 
     def test_the_check_allows_what_each_backend_can_withhold(self):
         for name, cls in self.CLASSES.items():

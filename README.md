@@ -41,6 +41,7 @@ your UniFi gear.
 | **EnGenius** access points (Private Cloud) | **Working** | No | Four access points: EWS356-FIT, EWS276-FIT | [engenius](docs/engenius.md) |
 | **Cisco Mobility Express** access points | **Working** | Radios: starting point | Two access points on one Mobility Express: AIR-AP2802I, AIR-CAP3702I; radios changed on the 3702I | [mobilityexpress](docs/mobilityexpress.md) |
 | **Netgear** GS308Ev4 | **Working** | Option: starting point | A GS308Ev4 on V1.0.1.3; changes on an unused port | [netgear_web](docs/netgear_web.md) |
+| **HP ProCurve** 2824 and 2848 *(next release)* | Starting point | Option: starting point | One 2824 shown and adopted; changing it simulated only | [snmp](docs/snmp.md), [changing it](docs/procurve.md) |
 | **TP-Link Omada, Netgear**, others with SNMP | Starting point | No; [GS348T](docs/gs348t.md) as an option | Two Netgear GS348T, a TP-Link T1500G-8T | [snmp](docs/snmp.md) |
 | **Cisco SG200-08P and SG200-08** | Starting point | No | An SG200-08P | [sg200](docs/sg200.md) |
 | **Linux bridge** with physical Ethernet ports and LLDP | Starting point | No | A Firewalla Gold SE firewall in transparent bridge mode | [linuxbridge](docs/linuxbridge.md) |

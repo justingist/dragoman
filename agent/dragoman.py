@@ -896,6 +896,8 @@ def main():
             from gs348t import GS348TBackend as SnmpBackend
         elif os.environ.get("CATALYST_CONTROL", "0") == "1":
             from catalyst import CatalystBackend as SnmpBackend
+        elif os.environ.get("PROCURVE_CONTROL", "0") == "1":
+            from procurve import ProCurveBackend as SnmpBackend
         else:
             from snmp import SnmpBackend
         ports = SnmpBackend(STATE_DIR, mac=MAC)

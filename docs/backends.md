@@ -26,7 +26,7 @@ These exist; each guide says what it has run on.
 | `sg200` | Cisco SG200-08P and SG200-08, read-only | `sg200.py`, `sg200_web.py` | `docs/sg200.md` |
 | `sg350` | Cisco 350 and 550 series | `sg350.py`, `sg350_plan.py` | `docs/sg350.md` |
 | `netgear_nsdp` | Netgear ProSAFE Plus (GS108PEv2, GS116Ev2, JGS516PE; JGS516PE untested) | `netgear_nsdp.py` | `docs/netgear-nsdp.md` |
-| `snmp` | others, read-only; a Netgear GS348T can be changed | `snmp.py`, `gs348t.py` | `docs/snmp.md`, `docs/gs348t.md` |
+| `snmp` | others, read-only; a Netgear GS348T and an HP ProCurve 2800 can be changed | `snmp.py`, `gs348t.py`, `procurve.py` | `docs/snmp.md`, `docs/gs348t.md`, `docs/procurve.md` |
 | `engenius` | EnGenius Private Cloud (EPC) APs, read-only | `engenius.py` | `docs/engenius.md` |
 | `mobilityexpress` | an access point of a Cisco Mobility Express; only its radios can be changed | `mobilityexpress.py`, `mobilityexpress_radio.py` | `docs/mobilityexpress.md` |
 

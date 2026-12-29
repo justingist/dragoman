@@ -21,7 +21,7 @@ import portcfg
 
 EX_CONFIG = 78   # sysexits.h: configuration error
 # A variable with one of these prefixes that is not in SPEC is a typo or a leftover, never ignored silently.
-PREFIXES = ("DEVICE_", "CISCO_", "ROUTEROS_", "SWOS_", "TPLINK_", "ZYXEL_", "HORACO_", "RTLP_", "JUNOS_", "FASTIRON_", "EDGESWITCH_", "SG200_", "SG350_", "SNMP_", "GS348T_", "CATALYST_", "EPC_", "NETGEAR_", "MOBILITYEXPRESS_", "LINUXBRIDGE_", "CONTROLLER_", "HEARTBEAT_")
+PREFIXES = ("DEVICE_", "CISCO_", "ROUTEROS_", "SWOS_", "TPLINK_", "ZYXEL_", "HORACO_", "RTLP_", "JUNOS_", "FASTIRON_", "EDGESWITCH_", "SG200_", "SG350_", "SNMP_", "GS348T_", "CATALYST_", "PROCURVE_", "EPC_", "NETGEAR_", "MOBILITYEXPRESS_", "LINUXBRIDGE_", "CONTROLLER_", "HEARTBEAT_")
 
 
 class Setting(NamedTuple):
@@ -199,7 +199,7 @@ SPEC = [
             "`edgeswitch` (a Ubiquiti EdgeSwitch, `docs/edgeswitch.md`), `sg200` (an eight-port Cisco SG200, read-only, "
             "`docs/sg200.md`), `sg350` (a Cisco of the 350 and 550 series, "
             "`docs/sg350.md`), `linuxbridge` (a Linux bridge, read-only, `docs/linuxbridge.md`), `snmp` (TP-Link Omada, Netgear "
-            "and others, read-only but for the GS348T and older Catalysts, `docs/snmp.md`), `netgear_nsdp` (a Netgear "
+            "and others, read-only but for the GS348T, older Catalysts and the ProCurve 2800, `docs/snmp.md`), `netgear_nsdp` (a Netgear "
             "ProSAFE Plus over NSDP, `docs/netgear-nsdp.md`) or `mobilityexpress` (an access point of a Cisco Mobility Express, "
             "`docs/mobilityexpress.md`)."),
     Setting("DEVICE_MAC", None, "all", mac,
@@ -678,6 +678,20 @@ SPEC = [
             "Ports that must never change, e.g. `3,5-7`: a config that would change one is refused.", empty_ok=True),
     Setting("CATALYST_MAX_PORTS", "8", "snmp", integer(1, 52),
             "Refuse a config that changes the untagged VLAN, the kind (access or trunk) or the state of more ports than this at once."),
+    # Changing an HP ProCurve 2824 or 2848, on top of the SNMP backend
+    Setting("PROCURVE_CONTROL", "0", "snmp", choice("0", "1"),
+            "`1` lets the controller change an HP ProCurve 2824 or 2848: VLANs, port on or off, port names (`docs/procurve.md`)."),
+    Setting("PROCURVE_APPLY", "0", "snmp", choice("0", "1"),
+            "`0` only logs what would change; `1` changes the switch. Needs `PROCURVE_CONTROL=1`."),
+    Setting("PROCURVE_WRITE_COMMUNITY", None, "snmp", None,
+            "Its `manager unrestricted` SNMPv2c community. Required with `PROCURVE_APPLY=1`; keep it in an env file.", secret=True),
+    Setting("PROCURVE_PROTECT", "", "snmp", portcfg.port_numbers,
+            "Ports that must never change, e.g. `3,5-7`: a config that would change one is refused.", empty_ok=True),
+    Setting("PROCURVE_MAX_PORTS", "8", "snmp", integer(1, 52),
+            "Refuse a config that changes the untagged VLAN or the state of more ports than this at once."),
+    Setting("PROCURVE_MGMT_VLAN", "", "snmp", mgmt_vlan,
+            "How the agent reaches the switch over the uplink: `untagged`, or the number of the tagged VLAN. Unset: not known, "
+            "so no tagged VLAN may leave the uplink. A wrong value can cut the switch off (`docs/procurve.md`).", empty_ok=True),
     # Cisco Mobility Express backend (one access point, read-only)
     Setting("MOBILITYEXPRESS_HOST", None, "mobilityexpress", host,
             "The Mobility Express's own address (its web page's), not the access point's.", required=True),
@@ -868,7 +882,7 @@ def validate(env):
             errors.append(f"DEVICE_FEATURES_OFF: this backend cannot withhold {', '.join(off)}; it can withhold "
                           f"{', '.join(sorted(can)) or 'nothing'}")
     if backend == "snmp":
-        for name in ("GS348T", "CATALYST"):
+        for name in ("GS348T", "CATALYST", "PROCURVE"):
             if env.get(f"{name}_APPLY") == "1":
                 if env.get(f"{name}_CONTROL") != "1":
                     errors.append(f"{name}_APPLY=1: not possible without {name}_CONTROL=1")
@@ -876,8 +890,9 @@ def validate(env):
                     errors.append(f"{name}_WRITE_COMMUNITY: required with {name}_APPLY=1")
             if env.get(f"{name}_CONTROL") == "1" and not int(env.get("SNMP_UPLINK") or 0):
                 errors.append(f"SNMP_UPLINK: required with {name}_CONTROL=1 (the port that is never cut off)")
-        if env.get("GS348T_CONTROL") == env.get("CATALYST_CONTROL") == "1":
-            errors.append("GS348T_CONTROL and CATALYST_CONTROL: set only one")
+        on = [f"{name}_CONTROL" for name in ("GS348T", "CATALYST", "PROCURVE") if env.get(f"{name}_CONTROL") == "1"]
+        if len(on) > 1:
+            errors.append(f"{' and '.join(on)}: set only one")
     if backend == "mobilityexpress":
         import identity
         model = env.get("DEVICE_MODEL", BY_NAME["DEVICE_MODEL"].default)
